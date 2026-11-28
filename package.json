@@ -1,0 +1,8 @@
+{
+  "name": "mcgmr-hr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "local": "node --env-file-if-exists=.env.local scripts/run-local.mjs" },
+  "engines": { "node": "24.x" }
+}

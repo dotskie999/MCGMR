@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Attendance | MaCaGarMaRod</title>
+  <link rel="icon" type="image/png" href="/mcgmr-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/attendance.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="frame topbar-inner">
+    <div class="brand"><img class="brand-logo" src="/mcgmr-logo.png" alt="" width="44" height="44"><span>MaCaGarMaRod <small>Attendance</small></span></div>
+    <nav class="account" aria-label="Staff navigation"><a class="module-link" href="/schedule">Staff schedule</a><a class="module-link" href="/hr">HR portal</a></nav>
+  </div></header>
+  <main class="frame attendance-page">
+    <div class="page-heading">
+      <div><h1>Employee attendance</h1><p id="today"></p></div>
+      <div class="attendance-clock">
+        <span>Manila time</span>
+        <time id="live-clock" aria-live="off"></time>
+      </div>
+    </div>
+    <div class="attendance-grid">
+      <section class="punch-card" aria-labelledby="punch-title">
+        <h2 id="punch-title">Clock in or out</h2>
+        <p>Enter your number when you arrive. Enter it again when you leave.</p>
+        <form id="punch-form" autocomplete="off">
+          <label for="number">Employee number</label>
+          <input id="number" type="text" inputmode="numeric" pattern="[0-9]{1,40}" maxlength="40" placeholder="0001" required>
+          <button id="punch" class="primary" type="submit">Record attendance</button>
+        </form>
+        <p class="notice" id="receipt" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section class="roster-card" aria-labelledby="roster-title">
+        <div class="roster-head"><h2 id="roster-title">Currently clocked in</h2><span id="count" hidden></span></div>
+        <p id="roster-status" role="status">Loading attendance…</p>
+        <ul id="roster" aria-labelledby="roster-title"></ul>
+        <div class="roster-foot"><span>Manila time</span><button class="text-button" id="refresh" type="button">Refresh list</button></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

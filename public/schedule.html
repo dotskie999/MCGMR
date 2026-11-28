@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Duty schedule | MaCaGarMaRod</title>
+  <link rel="icon" href="/mcgmr-logo.png"><link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/schedule.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="frame topbar-inner">
+    <div class="brand"><img class="brand-logo" src="/mcgmr-logo.png" alt="" width="44" height="44"><span>MaCaGarMaRod <small id="module-name">Staff schedule</small></span></div>
+    <div class="account"><a class="module-link" href="/attendance">Attendance</a><a class="module-link" id="portal" href="/hr">HR portal</a><button id="logout" class="secondary" hidden>Sign out</button></div>
+  </div></header>
+  <main class="frame">
+    <nav id="hr-tabs" class="module-tabs" aria-label="HR portal" hidden><a href="/hr">Employees</a><a href="/hr/schedule" aria-current="page">Schedule</a><a href="/hr/payroll">Payroll</a></nav>
+    <div class="page-heading"><div><h1>Duty schedule</h1><p id="hours-summary">Manila time</p></div><div class="week-controls"><button id="hours-toggle" class="secondary" hidden>Store hours</button><button id="assign" class="primary" hidden disabled>Assign shift</button></div></div>
+    <p id="feedback" class="notice" role="status" hidden></p>
+    <form id="hours-form" hidden><fieldset><legend>Daily store hours</legend><div class="fields">
+      <label>Opens<input id="opens" type="time" required></label><label>Closes<input id="closes" type="time" required></label>
+    </div><div class="form-actions"><button id="hours-dismiss" type="button" class="secondary">Discard</button><button class="primary">Save hours</button></div></fieldset></form>
+    <form id="shift-form" hidden><fieldset><legend id="form-heading">Assign shift</legend><div class="fields">
+      <label>Employee<select id="person" required></select></label>
+      <label>Start<input type="datetime-local" id="start" required></label>
+      <label>End<input type="datetime-local" id="end" required></label>
+      <label class="wide">Duty<input id="duty" list="duties" maxlength="200" required><datalist id="duties"><option>Admin</option><option>Rider</option><option>Cook</option></datalist></label>
+    </div><div class="form-actions"><button class="text-button" id="cancel-shift" type="button" hidden>Cancel shift</button><button class="secondary" id="copy-shift" type="button" hidden>Copy to another date</button><button class="secondary" id="dismiss" type="button">Discard</button><button class="primary" type="submit">Save shift</button><button class="secondary" id="save-another" type="submit">Save and add another</button></div></fieldset></form>
+    <dialog id="copy-dialog" aria-labelledby="copy-heading">
+      <form id="copy-form">
+        <h2 id="copy-heading">Copy duty</h2>
+        <p id="copy-summary"></p>
+        <p id="copy-error" class="notice error" role="alert" hidden></p>
+        <label for="copy-date">New start date</label>
+        <input id="copy-date" type="date" max="9999-12-31" required>
+        <div class="form-actions"><button class="secondary" id="copy-dismiss" type="button">Back</button><button class="primary" id="copy-submit" type="submit">Copy duty</button></div>
+      </form>
+    </dialog>
+    <section class="directory-card" aria-label="Weekly shifts">
+      <div class="toolbar schedule-toolbar"><div><strong id="week-label"></strong><div class="week-controls"><button id="prev" class="secondary" aria-label="Previous week">Previous</button><button id="this-week" class="secondary">This week</button><button id="next" class="secondary" aria-label="Next week">Next</button></div></div>
+      <button id="reload" class="text-button">Refresh schedule</button></div>
+      <p id="status" class="empty" role="status">Loading schedule…</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Hourly duty schedule"><table id="shift-table" hidden><thead><tr id="hour-head"></tr></thead><tbody id="shifts"></tbody></table></div>
+    </section>
+  </main>
+</body>
+</html>

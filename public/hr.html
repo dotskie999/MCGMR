@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Employee Records | MaCaGarMaRod HR</title>
+  <link rel="icon" type="image/png" href="/mcgmr-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <div class="brand"><img class="brand-logo" src="/mcgmr-logo.png" alt="" width="44" height="44"><span>MaCaGarMaRod <small>Human Resources</small></span></div>
+      <div class="account"><a class="module-link" href="/attendance">Attendance</a><div id="account" class="account" hidden><span>HR session</span><button id="sign-out" class="secondary" type="button">Sign out</button></div></div>
+    </div>
+  </header>
+  <main class="frame">
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="signin" class="auth-card">
+      <h1>Employee records</h1>
+      <p>Enter your HR PIN to continue.</p>
+      <form id="pin-form" class="pin-form">
+        <label for="hr-pin">HR PIN</label>
+        <input id="hr-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required>
+        <button id="sign-in" class="primary" type="submit" disabled>Sign in</button>
+      </form>
+    </section>
+    <section id="directory" hidden>
+      <nav class="module-tabs" aria-label="HR portal"><a href="/hr" aria-current="page">Employees</a><a href="/hr/schedule">Schedule</a><a href="/hr/payroll">Payroll</a></nav>
+      <div class="page-heading">
+        <div><h1>Employees</h1><p>Find and manage employee records.</p></div>
+        <button id="add" class="primary" type="button">Add employee</button>
+      </div>
+      <div class="directory-card">
+        <div class="toolbar">
+          <div class="directory-filters">
+            <label class="search">Search employees<input id="search" type="search" placeholder="Name, ID or department" autocomplete="off"></label>
+            <label class="department-filter">Department<select id="department-filter"><option value="">All departments</option></select></label>
+          </div>
+          <p id="result-count" role="status"></p>
+        </div>
+        <p id="empty" class="empty" hidden></p>
+        <div class="table-scroll">
+          <table id="employee-table" hidden>
+            <thead><tr><th scope="col">Employee</th><th scope="col">Department</th><th scope="col">Job title</th><th scope="col">Employment type</th><th id="employment-state-heading" scope="col" hidden>Employment status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="employees"></tbody>
+          </table>
+        </div>
+        <button id="retry" class="secondary retry" type="button" hidden>Retry loading records</button>
+      </div>
+    </section>
+    <section id="editor" hidden>
+      <button id="back" type="button" class="text-button">Back to employees</button>
+      <div class="page-heading"><div><h1 id="editor-title" tabindex="-1">Add employee</h1><p>Only the employee ID, first name, and last name are required.</p></div></div>
+      <p id="job-details-unavailable" class="notice" hidden>Update the Apps Script deployment to enter Date Hired, Employment Status, or choose Executives.</p>
+      <form id="employee-form" autocomplete="off" aria-describedby="form-error">
+        <p id="form-error" class="notice error" role="alert" tabindex="-1" hidden></p>
+        <div id="form-sections" class="sections"></div>
+        <fieldset><legend>Employee photo</legend>
+          <div class="photo-area">
+            <div id="photo-box" class="photo-box"><span id="photo-placeholder" aria-hidden="true">Photo</span><img id="photo-preview" alt="Employee photo" hidden></div>
+            <div><label for="photo">Upload picture</label><input id="photo" type="file" accept="image/jpeg,image/png" aria-describedby="photo-help"><p id="photo-help" class="hint">JPEG or PNG up to 1.5 MB.</p></div>
+          </div>
+        </fieldset>
+        <div class="form-actions"><button id="cancel" type="button" class="secondary">Cancel</button><button id="save" class="primary" type="submit">Save employee</button></div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

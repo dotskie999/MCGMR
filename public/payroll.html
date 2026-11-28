@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Payroll | MaCaGarMaRod</title>
+  <link rel="icon" href="/mcgmr-logo.png"><link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/payroll.js"></script>
+</head>
+<body class="payroll-page">
+  <header class="topbar"><div class="frame topbar-inner">
+    <div class="brand"><img class="brand-logo" src="/mcgmr-logo.png" alt="" width="44" height="44"><span>MaCaGarMaRod <small>Human Resources</small></span></div>
+    <button id="logout" class="secondary" hidden>Sign out</button>
+  </div></header>
+  <main class="frame">
+    <p id="status" class="notice" role="status">Checking your HR session…</p>
+    <div id="payroll" hidden>
+      <nav class="module-tabs" aria-label="HR portal"><a href="/hr">Employees</a><a href="/hr/schedule">Schedule</a><a href="/hr/payroll" aria-current="page">Payroll</a></nav>
+      <div class="page-heading"><div><h1>Payroll</h1><p>Calculate worked days and hours from completed attendance logs.</p></div></div>
+      <form id="cutoff" class="directory-card payroll-cutoff">
+        <label>Cutoff start<input type="date" id="from" required></label>
+        <label>Cutoff end<input type="date" id="to" required></label>
+        <button class="primary" id="calculate">Calculate attendance</button>
+      </form>
+      <section id="results" class="directory-card payroll-results" aria-labelledby="results-heading" hidden>
+        <div class="payroll-panel-heading"><h2 id="results-heading">Cutoff attendance</h2><p id="range"></p></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Employee</th><th scope="col">Days worked</th><th scope="col">Time worked</th><th scope="col">Missing clock-outs</th><th scope="col">Payslip</th></tr></thead><tbody id="employees"></tbody></table></div>
+      </section>
+      <section id="editor" class="directory-card payroll-editor" aria-labelledby="editor-title" hidden>
+        <h2 id="editor-title" tabindex="-1">Prepare payslip</h2>
+        <p id="monthly"></p>
+        <p id="open-note" class="notice" hidden></p>
+        <form id="pay-form">
+          <div class="fields">
+            <label>Pay basis<select id="basis" required><option value="">Select basis</option><option value="hourly">Hourly rate</option><option value="daily">Daily rate</option><option value="fixed">Fixed gross for cutoff</option></select></label>
+            <label>Amount (PHP)<input id="rate" type="number" min="0" step="0.01" required></label>
+          </div>
+          <div class="payroll-deductions"><h3>Deductions</h3><button id="add-deduction" type="button" class="secondary">Add deduction</button></div>
+          <div id="deductions"></div>
+          <p id="negative-net" class="notice error" role="status" hidden>Total deductions exceed gross pay.</p>
+          <dl class="payroll-totals"><div><dt>Gross pay</dt><dd id="gross">—</dd></div><div><dt>Total deductions</dt><dd id="deducted">—</dd></div><div><dt>Net pay</dt><dd id="net">—</dd></div></dl>
+          <p class="payroll-save-note">Pay amounts and deductions stay on this page until it is closed or refreshed.</p>
+          <div class="form-actions"><button class="primary" id="print-payslip">Print payslip</button></div>
+        </form>
+      </section>
+    </div>
+    <article class="printed-payslip" aria-labelledby="print-heading">
+      <div class="payslip-brand"><img src="/mcgmr-logo.png" alt="" width="44" height="44"><div><strong>MaCaGarMaRod</strong><h1 id="print-heading">Payslip</h1></div></div>
+      <dl id="print-details"></dl>
+      <h2>Deductions</h2>
+      <dl id="print-deductions"></dl>
+      <dl id="print-totals"></dl>
+      <p id="print-note"></p>
+    </article>
+  </main>
+</body>
+</html>
