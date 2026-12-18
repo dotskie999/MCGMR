@@ -167,9 +167,82 @@ function punchLabel(time, date) {
   return localDate === date ? clock : dates.format(new Date(localDate)) + ', ' + clock;
 }
 
+function dateColumns(range, offset = 0, limit = Infinity) {
+  const start = Date.parse(range.from);
+  const count = (Date.parse(range.to) - start) / dayMs + 1;
+  return Array.from({ length: Math.min(limit, count - offset) }, (_, i) => {
+    const index = i + offset;
+    const date = new Date(start + index * dayMs);
+    return { index, date: date.toISOString().slice(0, 10), label: dates.format(date) };
+  });
+}
+
+function attendanceLines(day, date) {
+  if (!day) return ['—'];
+  const lines = day.punches.map(([clockIn, clockOut]) => punchLabel(clockIn, date) + ' – ' +
+    (clockOut === null ? 'Missing clock-out' : punchLabel(clockOut, date)));
+  lines.push(duration(Math.floor(day.workedMs / 1000)) + ' worked');
+  return lines;
+}
+
+function staffTotals(employees) {
+  const totals = { days: 0, seconds: 0, dailyMs: {} };
+  for (const employee of employees) {
+    totals.days += employee.days;
+    totals.seconds += employee.seconds;
+    for (const [index, day] of Object.entries(employee.daily)) {
+      totals.dailyMs[index] = (totals.dailyMs[index] || 0) + day.workedMs;
+    }
+  }
+  return totals;
+}
+
+async function downloadAttendance(employees, range, totals) {
+  // Excel supports 16,384 columns. Reserve four for staff, ID and cutoff totals.
+  if ((Date.parse(range.to) - Date.parse(range.from)) / dayMs + 1 > 16380) {
+    return status('This cutoff exceeds the Excel column limit. Choose a shorter date range.', true);
+  }
+  const button = $('download-attendance');
+  button.disabled = true;
+  try {
+    await import('/vendor/write-excel-file-4.1.18.min.js');
+    const columns = dateColumns(range);
+    const band = { fontWeight: 'bold', backgroundColor: '#E4EFE9' };
+    const header = value => ({ value, fontWeight: 'bold', backgroundColor: '#225445', textColor: '#FFFFFF', height: 22 });
+    const hours = seconds => ({ value: seconds / 86400, format: '[h]:mm:ss', ...band });
+    const data = [
+      [{ value: 'MaCaGarMaRod · HR attendance', fontSize: 15, fontWeight: 'bold', columnSpan: 3, height: 26 }],
+      [{ value: rangeLabel(range) + ' · Manila time', columnSpan: 3, height: 20 }],
+      ['Staff', 'Employee ID', ...columns.map(col => col.label), 'Total days', 'Total hours'].map(header)
+    ];
+    for (const employee of employees) {
+      const row = [{ value: employee.name, type: String }, { value: employee.id, type: String }];
+      let maxLines = 1;
+      for (const { index, date } of columns) {
+        const lines = attendanceLines(employee.daily[index], date);
+        maxLines = Math.max(maxLines, lines.length);
+        row.push({ value: lines.join('\n'), wrap: true, alignVertical: 'top' });
+      }
+      row[0].height = Math.min(409, 16 * maxLines + 6);
+      row.push({ value: employee.days, ...band }, hours(employee.seconds));
+      data.push(row);
+    }
+    data.push([{ value: 'All staff', ...band }, null,
+      ...columns.map(({ index }) => hours(Math.floor((totals.dailyMs[index] || 0) / 1000))),
+      { value: totals.days, ...band }, hours(totals.seconds)]);
+    const widths = [25, 19, ...columns.map(() => 40), 15, 17];
+    const workbook = window.writeXlsxFile(data, { sheet: 'Attendance', columns: widths.map(width => ({ width })),
+      stickyRowsCount: 3, stickyColumnsCount: 2, orientation: 'landscape' });
+    await workbook.toFile('MCGMR-Attendance_' + range.from + '_to_' + range.to + '.xlsx');
+  } catch {
+    status('The Excel download could not finish. Please try again.', true);
+  } finally { button.disabled = false; }
+}
+
 function dailyGrid(employees, range, offset = 0) {
   const available = employees.length > 0 && employees.every(employee => employee.daily);
   $('daily-scroll').hidden = !available;
+  $('download-attendance').hidden = !available;
   $('daily-navigation').hidden = true;
   if (!available) {
     $('daily-note').textContent = employees.length
@@ -177,10 +250,12 @@ function dailyGrid(employees, range, offset = 0) {
       : 'No employee records found.';
     return;
   }
-  $('daily-note').textContent = 'Daily hours exclude clocked-out breaks. Dates follow Manila time. A dash means no attendance record.';
+  $('daily-note').textContent = 'Times follow Manila time. Totals cover the full cutoff. A dash means no attendance record.';
+  const totals = staffTotals(employees);
+  $('download-attendance').onclick = () => downloadAttendance(employees, range, totals);
   const start = Date.parse(range.from);
   const count = (Date.parse(range.to) - start) / dayMs + 1;
-  const columns = [];
+  const columns = dateColumns(range, offset, columnsPerPage);
   const header = document.createElement('tr');
   function heading(row, value, scope) {
     const cell = document.createElement('th');
@@ -190,10 +265,15 @@ function dailyGrid(employees, range, offset = 0) {
     return cell;
   }
   heading(header, 'Staff', 'col');
-  for (let index = offset; index < Math.min(count, offset + columnsPerPage); index++) {
-    const date = new Date(start + index * dayMs);
-    columns.push({ index, date: date.toISOString().slice(0, 10) });
-    heading(header, dates.format(date), 'col');
+  for (const { label } of columns) heading(header, label, 'col');
+  heading(header, 'Total days', 'col');
+  heading(header, 'Total hours', 'col');
+  function appendTotals(row, days, seconds) {
+    for (const value of [days, duration(seconds)]) {
+      const cell = row.insertCell();
+      cell.className = 'cutoff-total';
+      cell.textContent = value;
+    }
   }
   $('daily-head').replaceChildren(header);
   const rows = employees.map(employee => {
@@ -205,23 +285,24 @@ function dailyGrid(employees, range, offset = 0) {
     for (const { index, date } of columns) {
       const cell = row.insertCell();
       const day = employee.daily[index];
-      if (!day) {
-        cell.textContent = '—';
-        continue;
-      }
-      for (const [clockIn, clockOut] of day.punches) {
-        const line = document.createElement('div');
-        line.textContent = punchLabel(clockIn, date) + ' – ' +
-          (clockOut === null ? 'Missing clock-out' : punchLabel(clockOut, date));
+      const lines = attendanceLines(day, date);
+      lines.forEach((value, i) => {
+        const line = document.createElement(day && i === lines.length - 1 ? 'strong' : 'div');
+        line.textContent = value;
         cell.append(line);
-      }
-      const total = document.createElement('strong');
-      total.textContent = duration(Math.floor(day.workedMs / 1000)) + ' worked';
-      cell.append(total);
+      });
     }
+    appendTotals(row, employee.days, employee.seconds);
     return row;
   });
   $('daily-body').replaceChildren(...rows);
+  const footer = document.createElement('tr');
+  heading(footer, 'All staff', 'row');
+  for (const { index } of columns) {
+    footer.insertCell().textContent = duration(Math.floor((totals.dailyMs[index] || 0) / 1000));
+  }
+  appendTotals(footer, totals.days, totals.seconds);
+  $('daily-foot').replaceChildren(footer);
   $('daily-scroll').scrollLeft = 0;
   if (count > columnsPerPage) {
     $('daily-navigation').hidden = false;

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 const files = new Map([
   ['/hr/payroll', ['payroll.html', 'text/html; charset=utf-8']],
   ['/payroll.js', ['payroll.js', 'text/javascript; charset=utf-8']],
+  ['/vendor/write-excel-file-4.1.18.min.js', ['vendor/write-excel-file-4.1.18.min.js', 'text/javascript; charset=utf-8']],
   ['/hr/schedule', ['schedule.html', 'text/html; charset=utf-8']],
   ['/schedule', ['schedule.html', 'text/html; charset=utf-8']],
   ['/schedule.js', ['schedule.js', 'text/javascript; charset=utf-8']],
@@ -21,7 +22,7 @@ function reply(response, status, body, type = 'application/json') {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    'Content-Security-Policy': "default-src 'self'; worker-src 'self' blob:; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
   });
   response.end(type === 'application/json' ? JSON.stringify(body) : body);
 }

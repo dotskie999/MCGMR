@@ -24,9 +24,12 @@
       <section id="results" class="directory-card payroll-results" aria-labelledby="results-heading" hidden>
         <div class="payroll-panel-heading"><h2 id="results-heading">Cutoff attendance</h2><p id="range"></p></div>
         <div class="table-scroll"><table><thead><tr><th scope="col">Employee</th><th scope="col">Days worked</th><th scope="col">Time worked</th><th scope="col">Missing clock-outs</th><th scope="col">Payslip</th></tr></thead><tbody id="employees"></tbody></table></div>
-        <div class="payroll-panel-heading"><h2 id="daily-title">Daily attendance</h2><p id="daily-note"></p></div>
+        <div class="payroll-panel-heading attendance-report-heading">
+          <div><h2 id="daily-title">Daily attendance</h2><p id="daily-note"></p></div>
+          <button class="secondary" type="button" id="download-attendance" hidden>Download Excel</button>
+        </div>
         <div id="daily-scroll" class="table-scroll" role="region" aria-labelledby="daily-title" tabindex="0">
-          <table class="daily-attendance" aria-labelledby="daily-title"><thead id="daily-head"></thead><tbody id="daily-body"></tbody></table>
+          <table class="daily-attendance" aria-labelledby="daily-title"><thead id="daily-head"></thead><tbody id="daily-body"></tbody><tfoot id="daily-foot"></tfoot></table>
         </div>
         <div class="daily-navigation" id="daily-navigation" hidden>
           <button class="secondary" id="earlier-dates" type="button">Earlier dates</button>
