@@ -24,6 +24,15 @@
       <section id="results" class="directory-card payroll-results" aria-labelledby="results-heading" hidden>
         <div class="payroll-panel-heading"><h2 id="results-heading">Cutoff attendance</h2><p id="range"></p></div>
         <div class="table-scroll"><table><thead><tr><th scope="col">Employee</th><th scope="col">Days worked</th><th scope="col">Time worked</th><th scope="col">Missing clock-outs</th><th scope="col">Payslip</th></tr></thead><tbody id="employees"></tbody></table></div>
+        <div class="payroll-panel-heading"><h2 id="daily-title">Daily attendance</h2><p id="daily-note"></p></div>
+        <div id="daily-scroll" class="table-scroll" role="region" aria-labelledby="daily-title" tabindex="0">
+          <table class="daily-attendance" aria-labelledby="daily-title"><thead id="daily-head"></thead><tbody id="daily-body"></tbody></table>
+        </div>
+        <div class="daily-navigation" id="daily-navigation" hidden>
+          <button class="secondary" id="earlier-dates" type="button">Earlier dates</button>
+          <span id="daily-range" aria-live="polite"></span>
+          <button class="secondary" id="later-dates" type="button">Later dates</button>
+        </div>
       </section>
       <section id="editor" class="directory-card payroll-editor" aria-labelledby="editor-title" hidden>
         <h2 id="editor-title" tabindex="-1">Prepare payslip</h2>

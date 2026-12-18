@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const isoDate = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Manila' });
 const dates = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });
+const punchTime = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila' });
+const dayMs = 86400000;
+const columnsPerPage = 31;
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const basisLabels = { hourly: 'Hourly rate', daily: 'Daily rate', fixed: 'Fixed gross for cutoff' };
 const drafts = new Map();
@@ -158,6 +161,78 @@ function rangeLabel(range) {
   return dates.format(new Date(range.from)) + ' – ' + dates.format(new Date(range.to));
 }
 
+function punchLabel(time, date) {
+  const localDate = isoDate.format(time);
+  const clock = punchTime.format(time);
+  return localDate === date ? clock : dates.format(new Date(localDate)) + ', ' + clock;
+}
+
+function dailyGrid(employees, range, offset = 0) {
+  const available = employees.length > 0 && employees.every(employee => employee.daily);
+  $('daily-scroll').hidden = !available;
+  $('daily-navigation').hidden = true;
+  if (!available) {
+    $('daily-note').textContent = employees.length
+      ? 'Deploy the updated Code.gs to show daily clock-ins and clock-outs.'
+      : 'No employee records found.';
+    return;
+  }
+  $('daily-note').textContent = 'Daily hours exclude clocked-out breaks. Dates follow Manila time. A dash means no attendance record.';
+  const start = Date.parse(range.from);
+  const count = (Date.parse(range.to) - start) / dayMs + 1;
+  const columns = [];
+  const header = document.createElement('tr');
+  function heading(row, value, scope) {
+    const cell = document.createElement('th');
+    cell.scope = scope;
+    cell.textContent = value;
+    row.append(cell);
+    return cell;
+  }
+  heading(header, 'Staff', 'col');
+  for (let index = offset; index < Math.min(count, offset + columnsPerPage); index++) {
+    const date = new Date(start + index * dayMs);
+    columns.push({ index, date: date.toISOString().slice(0, 10) });
+    heading(header, dates.format(date), 'col');
+  }
+  $('daily-head').replaceChildren(header);
+  const rows = employees.map(employee => {
+    const row = document.createElement('tr');
+    const name = heading(row, employee.name, 'row');
+    const id = document.createElement('small');
+    id.textContent = employee.id;
+    name.append(id);
+    for (const { index, date } of columns) {
+      const cell = row.insertCell();
+      const day = employee.daily[index];
+      if (!day) {
+        cell.textContent = '—';
+        continue;
+      }
+      for (const [clockIn, clockOut] of day.punches) {
+        const line = document.createElement('div');
+        line.textContent = punchLabel(clockIn, date) + ' – ' +
+          (clockOut === null ? 'Missing clock-out' : punchLabel(clockOut, date));
+        cell.append(line);
+      }
+      const total = document.createElement('strong');
+      total.textContent = duration(Math.floor(day.workedMs / 1000)) + ' worked';
+      cell.append(total);
+    }
+    return row;
+  });
+  $('daily-body').replaceChildren(...rows);
+  $('daily-scroll').scrollLeft = 0;
+  if (count > columnsPerPage) {
+    $('daily-navigation').hidden = false;
+    $('daily-range').textContent = rangeLabel({ from: columns[0].date, to: columns.at(-1).date });
+    $('earlier-dates').disabled = offset === 0;
+    $('later-dates').disabled = offset + columns.length >= count;
+    $('earlier-dates').onclick = () => dailyGrid(employees, range, offset - columnsPerPage);
+    $('later-dates').onclick = () => dailyGrid(employees, range, offset + columnsPerPage);
+  }
+}
+
 function printList(id, pairs) {
   $(id).replaceChildren(...pairs.flatMap(([label, value]) => {
     const term = document.createElement('dt');
@@ -179,6 +254,7 @@ $('cutoff').onsubmit = async event => {
     const employees = await api('payrollSummary', range);
     cutoff = range;
     renderEmployees(employees);
+    dailyGrid(employees, range);
     $('range').textContent = rangeLabel(cutoff) + ' · Manila time';
     $('results').hidden = false;
     status();

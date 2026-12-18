@@ -563,34 +563,46 @@ function payrollSummary_(employees, { from, to }) {
     if (!key || clockIn === '' || clockIn == null) continue;
     const inMs = Date.parse(attendanceInstant_(clockIn));
     if (inMs >= end) continue;
-    if (!entries.has(key)) entries.set(key, { intervals: [], open: 0 });
-    const attendance = entries.get(key);
-    if (clockOut == null || clockOut === '') { attendance.open++; continue; }
-    const outMs = Date.parse(attendanceInstant_(clockOut));
-    const intervalStart = Math.max(start, inMs);
-    const intervalEnd = Math.min(end, outMs);
-    if (intervalStart < intervalEnd) attendance.intervals.push([intervalStart, intervalEnd]);
+    const outMs = clockOut == null || clockOut === '' ? null : Date.parse(attendanceInstant_(clockOut));
+    if (outMs !== null && (outMs < inMs || (outMs <= start && inMs < start))) continue;
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push([inMs, outMs]);
   }
 
   return rows_(employees, 16).filter(row => row[0]).map(row => {
     const [key, id, lastName, firstName] = row;
-    const { intervals, open } = entries.get(key) || { intervals: [], open: 0 };
-    intervals.sort((a, b) => a[0] - b[0]);
-    let seconds = 0;
-    let days = 0;
-    let previousEnd = start;
-    let lastDay = -1;
-    for (const [inMs, outMs] of intervals) {
-      const coveredFrom = Math.max(inMs, previousEnd);
-      if (coveredFrom >= outMs) continue;
-      seconds += (outMs - coveredFrom) / 1000;
-      const firstDay = Math.floor((coveredFrom - start) / dayMs);
-      const finalDay = Math.ceil((outMs - start) / dayMs) - 1;
-      days += finalDay - Math.max(lastDay + 1, firstDay) + 1;
-      lastDay = finalDay;
-      previousEnd = outMs;
-    }
-    return { key, id, name: firstName + ' ' + lastName, days, seconds: Math.floor(seconds), open,
+    const attendance = payrollDays_(entries.get(key) || [], start, end);
+    return { key, id, name: firstName + ' ' + lastName, ...attendance,
       monthly_rate: row[HEADERS.indexOf('monthly_pay_rate')] };
   }).sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+}
+
+function payrollDays_(punches, start, end) {
+  const dayMs = 86400000;
+  const daily = {};
+  let open = 0;
+  let previousEnd = start;
+  punches.sort((a, b) => a[0] - b[0]);
+  for (const [clockIn, clockOut] of punches) {
+    if (clockOut === null) {
+      open++;
+      if (clockIn < start) continue;
+    }
+    const from = Math.max(start, clockIn);
+    const to = Math.min(end, clockOut ?? clockIn);
+    // A clock-out at midnight belongs to the completed day. Keep same-second punches visible.
+    const firstDay = Math.floor((from - start) / dayMs);
+    const lastDay = Math.max(firstDay, Math.ceil((to - start) / dayMs) - 1);
+    for (let index = firstDay; index <= lastDay; index++) {
+      const dayStart = start + index * dayMs;
+      const day = daily[index] || (daily[index] = { punches: [], workedMs: 0 });
+      day.punches.push([clockIn, clockOut]);
+      // Preserve every punch for display, counting overlapping time only once.
+      day.workedMs += Math.max(0, Math.min(to, dayStart + dayMs) - Math.max(from, dayStart, previousEnd));
+    }
+    if (clockOut !== null) previousEnd = Math.max(previousEnd, to);
+  }
+  const worked = Object.values(daily).filter(day => day.workedMs > 0);
+  const seconds = Math.floor(worked.reduce((sum, day) => sum + day.workedMs, 0) / 1000);
+  return { daily, days: worked.length, seconds, open };
 }
